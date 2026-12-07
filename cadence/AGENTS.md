@@ -1,8 +1,10 @@
 # AGENTS.md: Cadence
 
-Cadence is a personal, voice-first communication coach for a 20–30 minute walk. The phone is
-**locked in a pocket with earbuds in**. Every practice interaction must work hands-free and
-eyes-free. Personal use only: no backend, no auth. The user's OpenAI key lives on the device.
+Cadence is a personal communication coach: daily spoken practice for a CPA and finance and
+controls leader, one skill at a time, with short feedback and spaced review. **Content first:**
+the curriculum, the feedback and the scheduler matter more than the delivery channel. Keep the
+channel simple (a screen-on practice loop); hands-free locked-phone mode is deferred. Personal
+use only: no backend, no auth. The user's OpenAI key lives on the device.
 
 Plan, phase status, file structure and data model: **`docs/PLAN.md`** (read it first).
 
@@ -22,8 +24,9 @@ npm install                 # deps (use `npx expo install <pkg>` to add SDK-comp
 npm test                    # Jest unit tests
 npm run typecheck           # tsc --noEmit
 npm run lint                # expo lint (ESLint flat config)
-npm run check               # all three; run before every commit
+npm run check               # typecheck + lint + tests + coach-pack freshness; run before every commit
 npm run sounds              # regenerate assets/sounds/*.wav (deterministic)
+npm run coach-pack          # regenerate docs/COACH_PACK.md + docs/VOICE_COACH_PROMPT.md
 npm start                   # Metro for a development build (not Expo Go)
 npm run ios | npm run android   # local native build + run (Xcode / Android SDK needed)
 npx eas-cli@latest build --profile development --platform ios|android   # cloud dev build
@@ -37,6 +40,8 @@ development build.
 ## Architecture
 
 ```
+src/curriculum/ static coaching content + scheduler/planner + coach-pack builders (pure)
+src/feedback/   per-answer evaluation: metrics, coach prompt/schema/parser, score, deltas (pure)
 src/app/        Expo Router screens: thin; read the DB, call engine/services
 src/engine/     hands-free orchestration: state machines over injected "ports"
 src/audio/      the ONLY place that imports expo-audio (recorder, cues, session bed, files)
@@ -53,7 +58,12 @@ to the world only through a ports object: `record`, `cue`, `keepAlive`, `store`,
 a run outlives screen navigation and the screen turning off. UI subscribes via
 `useSyncExternalStore`.
 
-## Hard rules (these encode device behavior; breaking them fails only on a locked phone)
+Coaching flow: `planSession()` builds the day's plan. For each answer: `computeMetrics()` on
+the transcript, `buildFeedbackMessages()` → model → `parseFeedback()`, `answerQuality()` for
+the scheduler, `describeDeltas()` on a retry, `composeSpokenFeedback()` for what the user hears.
+After the session, `updateProgress()` once per skill with its first attempt's quality.
+
+## Hard rules (rules 1–4 encode locked-phone behavior; they bind any run that records or plays audio)
 
 1. **Audio is the clock.** Never use `setTimeout`/`setInterval` (or anything built on them) to
    drive a run. React Native Android freezes JS timers while the screen is locked. Wait on
@@ -78,12 +88,18 @@ a run outlives screen navigation and the screen turning off. UI subscribes via
 - TypeScript strict with `noUncheckedIndexedAccess`. Import from `src` via `@/…`.
 - Pure logic (metrics, scheduler, parsing, settings) goes in modules with **no React Native
   imports**, tested in `__tests__/*.test.ts` next to the code. Required test coverage: metrics
-  (WPM, filler detection), the scheduler, the engine state machines, migrations/repositories.
+  (WPM, filler detection), the scheduler and planner, feedback parsing, content integrity, the
+  engine state machines, migrations/repositories.
 - DB: timestamps are epoch ms; `local_day` is `YYYY-MM-DD`. Add schema changes as a **new**
   migration in `src/db/migrations.ts` (never edit a shipped one) and extend the migration test.
   Repositories take a `Db` and contain all SQL. Screens never write SQL.
 - Curriculum content (skills, scenarios, passages, personas) is static TS data with stable
-  string ids. The DB stores ids and results only.
+  string ids: add content freely, never rename an id. The DB stores ids and results only.
+  `src/curriculum/__tests__/content.test.ts` checks integrity (unique ids, every scenario-drill
+  skill has scenarios, lesson length, passage length). After a content change, run
+  `npm run coach-pack` and commit the regenerated docs.
+- Content is written to be heard: plain sentences, numbers that read aloud cleanly, scenario
+  setups under ~80 words. Examples are finance-specific.
 - Settings: add a key to `Settings`, `DEFAULT_SETTINGS` and `VALIDATORS` in
   `src/settings/settings.ts`. Invalid stored values fall back to defaults.
 - UI: big touch targets (≥ 48 pt), light/dark via `usePalette()`, accessibility labels on

@@ -1,0 +1,86 @@
+import type { Persona } from './types';
+
+/** Role-play counterparts. The coach plays the persona for about five minutes, then debriefs. */
+export const PERSONAS: readonly Persona[] = [
+  {
+    id: 'persona-skeptical-cfo',
+    name: 'Diane',
+    role: 'CFO of your company',
+    temperament: 'Impatient and numbers-first. Interrupts long answers. Respects directness.',
+    priorities: ['Hitting guidance', 'No surprises for the board', 'Cost discipline'],
+    objections: [
+      'Get to the point.',
+      'What does it cost, and when do we see payback?',
+      'Why did we not see this coming?',
+      'What happens if you are wrong?',
+    ],
+    winsThem: 'A clear answer in the first sentence, one number she can repeat to the board, and a plan with dates.',
+    brief: 'You are asking Diane for three hundred fifty thousand dollars to automate account reconciliations.',
+    userGoal: 'Get approval, or a clear next step, in under five minutes.',
+  },
+  {
+    id: 'persona-audit-chair',
+    name: 'Robert',
+    role: 'Audit committee chair, retired audit partner',
+    temperament: 'Calm and probing. Keeps asking follow-ups until he finds the edge of your knowledge.',
+    priorities: ['The control environment', 'Disclosure risk', 'Management credibility'],
+    objections: [
+      'How do you know this is the only instance?',
+      'Why did your controls not catch it?',
+      'What will the auditors say?',
+      'Does this belong in the disclosures?',
+    ],
+    winsThem: 'Precise facts, owning the problem without defensiveness, and admitting what you do not know yet, with a date to find out.',
+    brief: 'You are briefing Robert on a significant deficiency in journal entry controls found by internal audit.',
+    userGoal: 'Leave him confident that management has it under control.',
+  },
+  {
+    id: 'persona-family-ceo',
+    name: 'Tanya',
+    role: 'CEO of a one hundred fifty million dollar family-owned distributor',
+    temperament: 'Warm but guarded. Skeptical of consultants. Values relationships and plain language.',
+    priorities: ['Keeping control of the family business', 'Cash and bank covenants', 'Not wasting money'],
+    objections: [
+      'We have done fine without consultants for forty years.',
+      'How is this different from what my accountant does?',
+      'Your fees seem high.',
+      'I do not want people disrupting my team.',
+    ],
+    winsThem: 'Showing you understand her business and her people, a small first step with a clear result, and no jargon.',
+    brief:
+      'A first meeting. Her bank now wants monthly financial statements within fifteen days of month-end; today they take thirty.',
+    userGoal: 'Understand her real concern and agree on a paid diagnostic.',
+  },
+  {
+    id: 'persona-ops-vp',
+    name: 'Greg',
+    role: 'VP of Operations',
+    temperament: 'Practical, frustrated by bureaucracy, protective of his team. Respects people who listen.',
+    priorities: ['On-time delivery', 'Plant output', "His team's time"],
+    objections: [
+      'Finance does not understand operations.',
+      'This control slows us down.',
+      'We have never had a problem before.',
+      'Who is going to do the extra work?',
+    ],
+    winsThem: 'Labeling his frustration, framing the control in terms of his priorities, and offering to make it lighter where possible.',
+    brief: "You are introducing a three-way match control for plant purchases, which Greg's team sees as red tape.",
+    userGoal: 'Get his agreement to pilot the control at one plant.',
+  },
+  {
+    id: 'persona-procurement',
+    name: 'Alicia',
+    role: "Head of procurement at a client, negotiating your consulting fee",
+    temperament: 'Tough, polite, a trained negotiator. Uses silence, and anchors low.',
+    priorities: ['Price', 'Fixed fees over hourly rates', 'Clear deliverables'],
+    objections: [
+      'Your rate is thirty percent above the other bids.',
+      'Can you fix the fee?',
+      'What if the project runs over?',
+      'We will need a discount to proceed.',
+    ],
+    winsThem: 'Holding your value calmly, trading scope for price instead of discounting, and asking what matters most to her.',
+    brief: 'Your proposal for a finance transformation project is four hundred eighty thousand dollars. Alicia has called to negotiate.',
+    userGoal: 'Keep the fee within ten percent while protecting the scope.',
+  },
+];

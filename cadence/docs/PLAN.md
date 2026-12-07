@@ -1,71 +1,72 @@
 # Cadence: build plan, file structure and data model
 
-Cadence is a voice-first communication coach for a 20–30 minute walk. The phone is locked in a
-pocket with earbuds in, so every practice step has to work hands-free and eyes-free.
+Cadence is a personal communication coach for a CPA and finance and controls leader: daily
+spoken practice, one skill at a time, with short feedback and spaced review.
 
-Status: **Phase 1 built; needs the on-device acceptance test (below) before Phase 2 starts.**
+## Direction: content first
 
-## Phases
+The coaching matters more than the channel. Work goes into the curriculum, the feedback and the
+review schedule, which are channel-independent. Delivery stays simple: a screen-on practice loop
+in the app, or the Coach Pack in any voice assistant. Locked-phone, hands-free walking mode is
+deferred, and may never be built.
 
-| Phase | Scope | Acceptance |
+| Step | Scope | Status |
 |---|---|---|
-| 1 ✅ code | Scaffold, background recording with screen locked, STT, playback, SQLite | Record 60 s with the phone locked and get an accurate transcript |
-| 2 | Session engine, TTS prompts, chimes, silence detection, voice commands, earbud controls | A full 10-min session runs locked, hands-free |
-| 3 | Feedback engine (JSON), retry loop with deltas, metrics | Spoken feedback ≤ 25 s: 1 strength, 1 fix, "Try it again"; delta on retry |
-| 4 | Curriculum, scenario bank (50+), spaced-repetition scheduler | Weak skills resurface; sessions interleave skills |
-| 5 | Role-play, trends dashboard, settings | Multi-turn skeptical-exec role-play with debrief; 30/90-day charts |
+| A. Content | 26 skills (10 categories) with lessons and examples, 56 scenarios (7 types × 3 difficulties), 8 listening passages, 25 impromptu questions, 5 role-play personas, 3 warm-ups, lesson and close scripts | ✅ built, integrity-tested |
+| B. Coaching logic | Delivery metrics (WPM, fillers, hedges, pauses, time), coach prompt + strict JSON schema + parser, per-skill quality score, retry deltas, spoken feedback (≤ 62 words), spaced-repetition scheduler and session planner | ✅ built, unit-tested; not yet wired into screens |
+| C. Coach Pack | `docs/COACH_PACK.md` (the whole curriculum, readable) and `docs/VOICE_COACH_PROMPT.md` (instructions for a voice assistant). Generated: `npm run coach-pack` | ✅ usable today |
+| D. Simple practice loop | Today screen from `planSession`: lesson text → prompt → tap to record → transcript → feedback (`services/openai/feedback.ts`) → retry → next. Migration 2: `scores`, `skill_progress`, `content_usage` | next |
+| E. Role-play and trends | Multi-turn persona role-play with debrief; 30/90-day trends from `scores` | later |
+| F. Hands-free walk mode | The old Phase 2: locked phone, TTS prompts, silence detection, voice commands, earbud controls (risks below) | deferred |
+
+Already built (old Phase 1, code complete, not yet device-tested): Expo app, recording, OpenAI
+transcription with model fallback, playback, SQLite history, settings with the key in
+SecureStore. Its on-device test is at the end of this file.
 
 ## File structure
 
-Built in Phase 1 (✅); planned for later phases (→ P*n*).
+Built (✅); planned (→ step).
 
 ```
 cadence/
 ├─ AGENTS.md                    architecture, commands, conventions (read first)
 ├─ docs/PLAN.md                 this file
-├─ app.json                     Expo config: background audio, mic service, plugins
-├─ eas.json                     EAS build profiles (development / preview / production)
+├─ docs/COACH_PACK.md           generated: the curriculum as one readable document ✅
+├─ docs/VOICE_COACH_PROMPT.md   generated: voice-assistant coach instructions ✅
+├─ app.json / eas.json          Expo config and build profiles ✅
 ├─ assets/sounds/               generated cue + keep-alive WAVs ✅
 ├─ scripts/generate-sounds.mjs  deterministic cue generator ✅
+├─ scripts/build-coach-pack.mjs writes the two generated docs (`--check` in `npm run check`) ✅
 └─ src/
-   ├─ app/                      Expo Router routes only; thin screens
-   │  ├─ _layout.tsx            DB init; transcribe backlog on foreground ✅
-   │  ├─ (tabs)/index.tsx       Practice: mic check ✅ → "Start walk" (P2)
-   │  ├─ (tabs)/history.tsx     recordings list ✅ → Today screen (P3)
-   │  ├─ (tabs)/settings.tsx    API key, STT model ✅ → full settings (P5)
-   │  ├─ (tabs)/trends.tsx      → P5     (tabs)/skills.tsx → P4/P5
-   │  └─ attempt/[id].tsx       transcript + playback ✅
-   ├─ audio/                    the ONLY code that imports expo-audio
-   │  ├─ audioMode.ts           session config (play+record, background, exclusive) ✅
-   │  ├─ recorder.ts            one answer → .m4a, native auto-stop ✅
-   │  ├─ cues.ts / sounds.ts    chimes, awaited via native "finished" events ✅
-   │  ├─ keepAlive.ts           silent "session bed" + lock-screen media session ✅
-   │  ├─ files.ts               relative storage paths (survive iOS container moves) ✅
-   │  ├─ permissions.ts         mic + Android notification permission ✅
-   │  ├─ tts.ts                 → P2 speak text (OpenAI speech → file → play)
-   │  ├─ vad.ts                 → P2 end-of-answer silence detection (2–4 s)
-   │  └─ mediaControls.ts       → P2 earbud play/pause = start/stop answer
-   ├─ engine/                   hands-free orchestration: ports + state machines
-   │  ├─ labTest.ts             Phase 1 mic-check run (unit tested) ✅
-   │  ├─ labController.ts       wires real ports; singleton store ✅
-   │  ├─ session/planner.ts     → P2 build the 10/15/25/35-min plan
-   │  ├─ session/runner.ts      → P2 warm-up → recall → lesson → drills → role-play → close
-   │  ├─ voiceCommands.ts       → P2 "repeat", "again", "skip", "harder", "pause", "end session"
-   │  └─ roleplay.ts            → P5
-   ├─ services/
-   │  ├─ openai/api.ts          REST calls (fetch) ✅
-   │  ├─ openai/errors.ts       error parsing + classification ✅
-   │  ├─ openai/transcription.ts model fallback, params, parsing ✅
-   │  ├─ openai/speech.ts       → P2 TTS
-   │  ├─ openai/feedback.ts     → P3 structured-JSON feedback
-   │  └─ transcriber.ts         attempt → transcript, persisted, deduped ✅
-   ├─ feedback/                 → P3 metrics.ts (WPM, fillers, hedges, pauses), spokenFeedback.ts
-   ├─ curriculum/               → P4 skills, lessons, scenarios (50+), passages, personas, scheduler.ts
+   ├─ curriculum/               static content + the scheduler (pure, no React Native) ✅
+   │  ├─ types.ts               Skill, Scenario, ListeningPassage, Persona, Warmup
+   │  ├─ skills.ts              26 skills, CURRICULUM_ORDER, CATEGORY_LABELS
+   │  ├─ scenarios.ts           56 scenarios with a "harder" twist each
+   │  ├─ listening.ts           paraphrase-drill passages (facts, core need)
+   │  ├─ impromptu.ts           impromptu questions
+   │  ├─ personas.ts            role-play counterparts
+   │  ├─ scripts.ts             warm-ups, recall prompt, lessonScript(), close
+   │  ├─ scheduler.ts           SM-2 progress, focus skill, interleaved drills, planSession()
+   │  └─ coachPack.ts           Markdown builders for the generated docs
+   ├─ feedback/                 per-answer evaluation (pure) ✅
+   │  ├─ lexicon.ts             filler and hedge patterns
+   │  ├─ metrics.ts             WPM, fillers/min, hedges/100 words, pauses, over-limit
+   │  ├─ prompt.ts              coach system prompt, JSON schema, parseFeedback()
+   │  ├─ score.ts               answerQuality() 0..1 for the scheduler
+   │  ├─ deltas.ts              "Fillers dropped from 7 to 2."
+   │  └─ spoken.ts              strength + fix + delta + "Try it again."
+   ├─ app/                      Expo Router screens; thin
+   │  ├─ (tabs)/index.tsx       mic check ✅ → Today: practice loop (D)
+   │  ├─ (tabs)/history.tsx     recordings ✅ → scores per attempt (D)
+   │  ├─ (tabs)/settings.tsx    API key, STT model ✅ → feedback model (D)
+   │  └─ attempt/[id].tsx       transcript + playback ✅ → feedback (D)
+   ├─ services/openai/          api.ts, errors.ts, transcription.ts ✅ → feedback.ts (D)
+   ├─ services/transcriber.ts   attempt → transcript, persisted, deduped ✅
+   ├─ audio/                    the ONLY code that imports expo-audio ✅
+   ├─ engine/                   labTest.ts + labController.ts (mic check) ✅
    ├─ db/                       client.ts, migrations.ts, types.ts, repos/* ✅
-   ├─ settings/                 settings.ts (typed, validated), secrets.ts (SecureStore) ✅
-   ├─ lib/                      pure helpers: time, paths, apiKey ✅
-   ├─ ui/                       theme.ts, components.tsx ✅; charts → P5
-   └─ __testutils__/            node:sqlite adapter for real-SQLite tests ✅
+   ├─ settings/                 settings.ts, secrets.ts ✅
+   ├─ lib/ ui/ __testutils__/   helpers, theme/components, node:sqlite adapter ✅
 ```
 
 ## Data model (SQLite, `expo-sqlite`)
@@ -109,20 +110,23 @@ database stores only ids and results. Migrations are append-only (`PRAGMA user_v
 
 ### Planned
 
-**scores** (P3): one row per scored attempt, the same metrics every time so trends line up.
+**scores** (D): one row per scored attempt, the same metrics every time so trends line up.
 `attempt_id` PK/FK · `wpm` · `word_count` · `speaking_ms` · `filler_count` · `fillers_per_min` ·
 `fillers_json` ({"um":3,…}) · `hedge_count` · `hedges_json` · `longest_pause_ms` ·
-`over_limit_s` · `structure` · `clarity` · `concision` · `confidence` (0–5 each) · `strength` ·
-`fix` · `spoken_feedback` · `feedback_json` (full LLM output) · `feedback_model` · `created_at`.
-Deterministic metrics (WPM, fillers, hedges, pauses, length) are computed locally and unit
-tested. The LLM supplies only the judgment scores and the strength/fix wording.
+`over_limit_s` · `structure` · `clarity` · `concision` · `confidence` (0–5 each) · `quality`
+(0–1, `answerQuality`) · `strength` · `fix` · `better_version` · `feedback_json` (full LLM
+output) · `feedback_model` · `created_at`. Deterministic metrics come from
+`feedback/metrics.ts`; the LLM supplies only the judgment scores and the wording.
 
-**skill_progress** (P4): spaced-repetition state per skill.
-`skill_id` PK · `mastery` (0–1, EWMA of normalised scores) · `ease` · `interval_days` ·
-`due_at` · `reps` · `lapses` · `last_score` · `last_practiced_at`. Weak or overdue skills are
-picked more often; drills interleave categories.
+**skill_progress** (D): spaced-repetition state per skill, mirroring `SkillProgress` in
+`curriculum/scheduler.ts`. `skill_id` PK · `mastery` (0–1) · `ease` · `interval_days` · `reps` ·
+`lapses` · `sessions` · `last_practiced_day` · `due_day`. Updated once per session per skill
+with the quality of the session's first attempt at it.
 
-**roleplays** / **roleplay_turns** (P5): `roleplays(id, session_id, persona_id, scenario_id,
+**content_usage** (D): `content_id` PK · `last_used_at`. Feeds the planner's least-recently-used
+rotation of scenarios, passages, questions, personas and warm-ups.
+
+**roleplays** / **roleplay_turns** (E): `roleplays(id, session_id, persona_id, scenario_id,
 debrief_json)`, `roleplay_turns(id, roleplay_id, turn_index, speaker 'user'|'ai', text,
 attempt_id)`. User turns are also `attempts` (phase `roleplay`), so they get scored.
 
@@ -133,8 +137,8 @@ attempt_id)`. User turns are also `attempts` (phase `roleplay`), so they get sco
 
 1. **Audio is the clock.** React Native Android stops JS `setTimeout`/`setInterval` while the
    activity is paused (screen locked; see `JavaTimerManager.kt`). Every wait in a run is a native
-   event: recorder auto-stop (`record({ forDuration })`), cue "finished", HTTP response. Phase 2's
-   think timer and silence detection must follow the same rule (see risks).
+   event: recorder auto-stop (`record({ forDuration })`), cue "finished", HTTP response. A
+   walk mode's think timer and silence detection must follow the same rule (see risks).
 2. **Session bed.** A looping silent track with lock-screen controls plays for the whole run. On
    iOS it keeps the audio session active between recordings (otherwise the app is suspended
    seconds after the recorder stops). On Android it holds the media-playback foreground service
@@ -149,7 +153,7 @@ attempt_id)`. User turns are also `attempts` (phase `roleplay`), so they get sco
    check with Settings › Test key (GET /v1/models). A disfluent prompt keeps "um/uh" in the
    transcript so filler metrics stay honest.
 
-## Phase 2 risks to spike first
+## Hands-free walk mode: risks to spike first (deferred, step F)
 
 1. **Android mic service lifetime.** expo-audio's `AudioRecordingService` stops when the last
    recorder stops. Android 14+ won't start a microphone foreground service from the background.
@@ -172,7 +176,7 @@ attempt_id)`. User turns are also `attempts` (phase `roleplay`), so they get sco
    while the mic is open. On Android, `MediaRecorder` uses the phone mic unless SCO is started.
    Add a "mic: earbuds / phone" setting.
 
-## Phase 1 on-device acceptance test
+## On-device test of the recording foundation (old Phase 1)
 
 A development build is required (Expo Go can't do background audio). Use
 `npx eas-cli@latest build --profile development --platform ios|android`, or
