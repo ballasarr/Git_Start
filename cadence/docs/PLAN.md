@@ -6,22 +6,46 @@ spoken practice, one skill at a time, with short feedback and spaced review.
 ## Direction: content first
 
 The coaching matters more than the channel. Work goes into the curriculum, the feedback and the
-review schedule, which are channel-independent. Delivery stays simple: a screen-on practice loop
-in the app, or the Coach Pack in any voice assistant. Locked-phone, hands-free walking mode is
-deferred, and may never be built.
+review schedule, which are channel-independent. Delivery stays simple.
+
+**Chosen channel: a page inside Claude** ([Cadence coach](https://claude.ai/artifact/AxP4sJtEHfwuqbvnvuL9Bb), built from `web/`).
+Claude gives the feedback, so there is no API key and nothing to install. Speech-to-text and
+read-aloud work in desktop Chrome and the Claude desktop app; on a phone the answer comes from
+the keyboard microphone or typing. Progress is saved privately per person. The Coach Pack still
+works in any voice assistant. The Expo app is kept but paused; locked-phone, hands-free walking
+mode is deferred, and may never be built.
 
 | Step | Scope | Status |
 |---|---|---|
 | A. Content | 26 skills (10 categories) with lessons and examples, 56 scenarios (7 types × 3 difficulties), 8 listening passages, 25 impromptu questions, 5 role-play personas, 3 warm-ups, lesson and close scripts | ✅ built, integrity-tested |
 | B. Coaching logic | Delivery metrics (WPM, fillers, hedges, pauses, time), coach prompt + strict JSON schema + parser, per-skill quality score, retry deltas, spoken feedback (≤ 62 words), spaced-repetition scheduler and session planner | ✅ built, unit-tested; not yet wired into screens |
 | C. Coach Pack | `docs/COACH_PACK.md` (the whole curriculum, readable) and `docs/VOICE_COACH_PROMPT.md` (instructions for a voice assistant). Generated: `npm run coach-pack` | ✅ usable today |
-| D. Simple practice loop | Today screen from `planSession`: lesson text → prompt → tap to record → transcript → feedback (`services/openai/feedback.ts`) → retry → next. Migration 2: `scores`, `skill_progress`, `content_usage` | next |
-| E. Role-play and trends | Multi-turn persona role-play with debrief; 30/90-day trends from `scores` | later |
+| D. Simple practice loop | The Claude page (`web/`): Today plan from `planSession` → warm-up → recall → lesson → drills (answer → feedback → retry with deltas) → close; Progress (mastery, due dates, practise any skill) and Settings. Saved state in `src/coach/state.ts` | ✅ built, browser-tested with a mocked runtime; not yet used for real |
+| E. Role-play and trends | Multi-turn persona role-play with debrief (`src/feedback/roleplay.ts`) ✅ in the page; 30/90-day trend charts | role-play ✅, trends later |
 | F. Hands-free walk mode | The old Phase 2: locked phone, TTS prompts, silence detection, voice commands, earbud controls (risks below) | deferred |
 
 Already built (old Phase 1, code complete, not yet device-tested): Expo app, recording, OpenAI
 transcription with model fallback, playback, SQLite history, settings with the key in
-SecureStore. Its on-device test is at the end of this file.
+SecureStore. Its on-device test is at the end of this file. It is paused while the Claude page
+is the channel.
+
+### The Claude page (`web/`)
+
+`npm run web` bundles `web/app.ts` with esbuild and inlines it into `web/page.html`, writing
+`web/dist/index.html` (gitignored). It is published as a Claude artifact that declares five
+capabilities: `sample` (Claude's feedback, recall check, role-play, debrief), `dictation`,
+`tts` (read-aloud), `db` and `user`. Every capability may be missing, and the page still works:
+
+| Missing | What happens |
+|---|---|
+| `sample` | Drills end in a self-check (tick the steps you hit, read a strong version); role-play lists the objections to practise |
+| `dictation` (phones, Safari, Firefox) | The answer box asks for the keyboard microphone or typing; Settings says which, so timing and filler counts are only used for speech |
+| `tts` | Nothing is read aloud; everything is on screen |
+| `db` | The session runs but is not saved, and the summary says so |
+
+Saved data lives under `data/users/<uid>/coach` (the `CoachState`: skill progress, content
+usage, settings) and its `sessions` subcollection (one `SessionRecord` per session). Both paths
+are private to each person.
 
 ## File structure
 
@@ -37,6 +61,11 @@ cadence/
 ├─ assets/sounds/               generated cue + keep-alive WAVs ✅
 ├─ scripts/generate-sounds.mjs  deterministic cue generator ✅
 ├─ scripts/build-coach-pack.mjs writes the two generated docs (`--check` in `npm run check`) ✅
+├─ scripts/build-web.mjs        bundles the Claude page into web/dist/index.html ✅
+├─ web/                         the Claude page ✅
+│  ├─ page.html                 markup and styles; the bundle goes in at <!--APP-->
+│  ├─ app.ts                    screens, session runner, answer box, saving
+│  └─ claude.ts                 typed access to the Claude runtime (capability())
 └─ src/
    ├─ curriculum/               static content + the scheduler (pure, no React Native) ✅
    │  ├─ types.ts               Skill, Scenario, ListeningPassage, Persona, Warmup
@@ -46,7 +75,7 @@ cadence/
    │  ├─ impromptu.ts           impromptu questions
    │  ├─ personas.ts            role-play counterparts
    │  ├─ scripts.ts             warm-ups, recall prompt, lessonScript(), close
-   │  ├─ scheduler.ts           SM-2 progress, focus skill, interleaved drills, planSession()
+   │  ├─ scheduler.ts           SM-2 progress, focus skill, interleaved drills, planSession(), planSkillPractice()
    │  └─ coachPack.ts           Markdown builders for the generated docs
    ├─ feedback/                 per-answer evaluation (pure) ✅
    │  ├─ lexicon.ts             filler and hedge patterns
@@ -54,7 +83,10 @@ cadence/
    │  ├─ prompt.ts              coach system prompt, JSON schema, parseFeedback()
    │  ├─ score.ts               answerQuality() 0..1 for the scheduler
    │  ├─ deltas.ts              "Fillers dropped from 7 to 2."
-   │  └─ spoken.ts              strength + fix + delta + "Try it again."
+   │  ├─ spoken.ts              strength + fix + delta + "Try it again."
+   │  ├─ recall.ts              recall check prompt + parser
+   │  └─ roleplay.ts            persona rules, chat turns, reply clean-up, debrief
+   ├─ coach/state.ts            saved state for the page: settings, progress, session records ✅
    ├─ app/                      Expo Router screens; thin
    │  ├─ (tabs)/index.tsx       mic check ✅ → Today: practice loop (D)
    │  ├─ (tabs)/history.tsx     recordings ✅ → scores per attempt (D)

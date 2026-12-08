@@ -2,9 +2,10 @@
 
 Cadence is a personal communication coach: daily spoken practice for a CPA and finance and
 controls leader, one skill at a time, with short feedback and spaced review. **Content first:**
-the curriculum, the feedback and the scheduler matter more than the delivery channel. Keep the
-channel simple (a screen-on practice loop); hands-free locked-phone mode is deferred. Personal
-use only: no backend, no auth. The user's OpenAI key lives on the device.
+the curriculum, the feedback and the scheduler matter more than the delivery channel. The
+channel in use is a **page inside Claude** (`web/`, published as a Claude artifact): Claude gives
+the feedback, so no API key. The Expo app is paused; hands-free locked-phone mode is deferred.
+Personal use only: no backend, no auth.
 
 Plan, phase status, file structure and data model: **`docs/PLAN.md`** (read it first).
 
@@ -27,6 +28,7 @@ npm run lint                # expo lint (ESLint flat config)
 npm run check               # typecheck + lint + tests + coach-pack freshness; run before every commit
 npm run sounds              # regenerate assets/sounds/*.wav (deterministic)
 npm run coach-pack          # regenerate docs/COACH_PACK.md + docs/VOICE_COACH_PROMPT.md
+npm run web                 # build the Claude page: web/dist/index.html (then republish it)
 npm start                   # Metro for a development build (not Expo Go)
 npm run ios | npm run android   # local native build + run (Xcode / Android SDK needed)
 npx eas-cli@latest build --profile development --platform ios|android   # cloud dev build
@@ -41,7 +43,10 @@ development build.
 
 ```
 src/curriculum/ static coaching content + scheduler/planner + coach-pack builders (pure)
-src/feedback/   per-answer evaluation: metrics, coach prompt/schema/parser, score, deltas (pure)
+src/feedback/   per-answer evaluation: metrics, coach prompt/schema/parser, score, deltas,
+                recall check, role-play (pure)
+src/coach/      saved state for the Claude page: settings, progress, session records (pure)
+web/            the Claude page: page.html (markup/styles), app.ts (DOM), claude.ts (runtime)
 src/app/        Expo Router screens: thin; read the DB, call engine/services
 src/engine/     hands-free orchestration: state machines over injected "ports"
 src/audio/      the ONLY place that imports expo-audio (recorder, cues, session bed, files)
@@ -63,7 +68,28 @@ the transcript, `buildFeedbackMessages()` → model → `parseFeedback()`, `answ
 the scheduler, `describeDeltas()` on a retry, `composeSpokenFeedback()` for what the user hears.
 After the session, `updateProgress()` once per skill with its first attempt's quality.
 
-## Hard rules (rules 1–4 encode locked-phone behavior; they bind any run that records or plays audio)
+The Claude page reuses the same pure modules. `web/app.ts` is plain DOM code (no framework):
+`buildFeedbackPrompt()` → `sample.json()` → `parseFeedback()`; results go through
+`recordSkillResult()` (first try only) and are saved to the `db` capability.
+
+## Claude page rules (`web/`)
+
+1. **Every capability may be null** (`capability()` in `web/claude.ts`). Keep the fallback for
+   each one working: self-check without `sample`, keyboard mic or typing without `dictation`,
+   silent without `tts`, unsaved run without `db`.
+2. **Claude's text is data.** Put model output on the page with text nodes (`h()` does this),
+   never as markup.
+3. **`dictation.start()` runs inside the click handler**, synchronously, or the browser refuses
+   the microphone. Never ask for the microphone directly.
+4. **The sandbox has no `alert`/`confirm` and no form submission** (not even
+   `<form method="dialog">`). Use buttons with click handlers and the `#confirm` dialog.
+5. **Only allowed CDNs** for scripts, styles and fonts (Google Fonts is used); no `fetch` to
+   other hosts. The bundle is inlined, so the page is one file.
+6. While anything is read aloud, the `#reading` pill with its Stop button is shown.
+7. After `npm run web`, republish `web/dist/index.html` to the same artifact. Changing what the
+   page uses means declaring the capabilities again.
+
+## Hard rules for the Expo app (rules 1–4 encode locked-phone behavior; they bind any run that records or plays audio)
 
 1. **Audio is the clock.** Never use `setTimeout`/`setInterval` (or anything built on them) to
    drive a run. React Native Android freezes JS timers while the screen is locked. Wait on

@@ -1,7 +1,8 @@
 /**
  * The coach: the prompt that turns one spoken answer into structured feedback, the strict JSON
  * schema the model must return, and the parser that validates and clamps it.
- * Pure module: the network call lives in services/.
+ * Pure module: the model call lives with the caller (services/ in the app, web/ in the Claude
+ * artifact, which uses buildFeedbackPrompt).
  */
 import type { ListeningPassage, Scenario, Skill } from '@/curriculum/types';
 
@@ -21,6 +22,8 @@ export interface FeedbackRequest {
   attempt: number;
   /** The fix given after the previous try, so the coach can check whether it was applied. */
   previousFix?: string | null;
+  /** A typed answer has no pace, filler or time data; the coach judges the words only. */
+  answerMode?: 'spoken' | 'typed';
 }
 
 export interface Scores {
@@ -110,7 +113,12 @@ export function buildFeedbackMessages(req: FeedbackRequest): { system: string; u
     `ATTEMPT: ${req.attempt === 1 ? 'first try' : `retry ${req.attempt - 1}`}`,
   ];
   if (req.attempt > 1 && req.previousFix) lines.push(`Previous fix: ${req.previousFix}`);
-  lines.push('', `METRICS (measured on device):\n${metricsSummary(metrics, skill.timeLimitSec)}`);
+  lines.push(
+    '',
+    req.answerMode === 'typed'
+      ? `METRICS: the answer was typed, so pace, fillers and time were not measured. Judge structure and wording only.\nWords: ${metrics.wordCount}`
+      : `METRICS (measured on device):\n${metricsSummary(metrics, skill.timeLimitSec)}`,
+  );
   lines.push('', `TRANSCRIPT:\n${req.transcript.trim() || '(no speech detected)'}`);
   return { system: COACH_SYSTEM_PROMPT, user: lines.join('\n') };
 }
@@ -160,6 +168,23 @@ export function metricsSummary(m: SpeechMetrics, timeLimitSec: number): string {
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/** The JSON shape, as an example, for models without structured output (the Claude artifact). */
+export const FEEDBACK_JSON_SHAPE =
+  '{"scores":{"structure":3,"clarity":3,"concision":3,"confidence":3},"framework_steps":[{"step":"Answer first","present":true}],"strength":"…","fix":"…","better_version":"…","fix_applied":null}';
+
+/** The whole request as one prompt, ending with the JSON format to reply in. */
+export function buildFeedbackPrompt(req: FeedbackRequest): string {
+  const { system, user } = buildFeedbackMessages(req);
+  return [
+    system,
+    '---',
+    user,
+    '---',
+    'Reply with only a JSON object in this shape. Scores are integers from 0 to 5. framework_steps has one entry per framework step, in order. fix_applied is true or false on a retry and null on a first try.',
+    FEEDBACK_JSON_SHAPE,
+  ].join('\n\n');
 }
 
 export class FeedbackParseError extends Error {}

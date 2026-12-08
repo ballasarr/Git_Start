@@ -169,6 +169,13 @@ describe('deltas', () => {
     expect(describeDeltas(prev, curr)).toEqual(['No fillers this time, down from 1.']);
   });
 
+  it('compares fillers and timing only between spoken, timed tries', () => {
+    const spoken = at({ fillers: { total: 3, breakdown: {}, perMinute: 3 }, overLimitSec: 10 });
+    const typed = at({ fillers: { total: 0, breakdown: {}, perMinute: null }, wpm: null, overLimitSec: 0 });
+    expect(describeDeltas(spoken, typed)).toEqual([]);
+    expect(describeDeltas(typed, spoken)).toEqual([]);
+  });
+
   it('reports structure gains', () => {
     expect(describeDeltas(at({}, 2), at({}, 4))).toEqual(['Structure went from 2 to 4 out of 5.']);
   });

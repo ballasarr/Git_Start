@@ -15,9 +15,11 @@ export function describeDeltas(prev: AttemptSummary, curr: AttemptSummary, max =
   const p = prev.metrics;
   const c = curr.metrics;
 
+  // Fillers and timing only mean something when both tries were spoken and timed.
+  const timed = p.fillers.perMinute !== null && c.fillers.perMinute !== null;
   const fillerDrop = p.fillers.total - c.fillers.total;
-  if (p.fillers.total > 0 && c.fillers.total === 0) out.push(`No fillers this time, down from ${p.fillers.total}.`);
-  else if (fillerDrop >= 2) out.push(`Fillers dropped from ${p.fillers.total} to ${c.fillers.total}.`);
+  if (timed && p.fillers.total > 0 && c.fillers.total === 0) out.push(`No fillers this time, down from ${p.fillers.total}.`);
+  else if (timed && fillerDrop >= 2) out.push(`Fillers dropped from ${p.fillers.total} to ${c.fillers.total}.`);
 
   if (p.wpm !== null && c.wpm !== null && paceBand(p.wpm) !== 'on-target' && paceBand(c.wpm) === 'on-target') {
     out.push(`Your pace moved into the target range, ${c.wpm} words a minute.`);
@@ -27,7 +29,7 @@ export function describeDeltas(prev: AttemptSummary, curr: AttemptSummary, max =
     out.push(`Structure went from ${prev.scores.structure} to ${curr.scores.structure} out of 5.`);
   }
 
-  if (p.overLimitSec > 0 && c.overLimitSec === 0) out.push('You finished inside the time limit.');
+  if (c.wpm !== null && p.overLimitSec > 0 && c.overLimitSec === 0) out.push('You finished inside the time limit.');
 
   const hedgeDrop = p.hedges.total - c.hedges.total;
   if (hedgeDrop >= 2) out.push(`Hedges dropped from ${p.hedges.total} to ${c.hedges.total}.`);

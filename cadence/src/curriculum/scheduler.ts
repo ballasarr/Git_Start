@@ -268,6 +268,22 @@ export function planSession({ minutes, today, progress, yesterdayFocus, usage = 
   return { minutes, focusSkillId: focus.skillId, segments, estSec: segments.reduce((t, s) => t + s.estSec, 0) };
 }
 
+/** A short run on one chosen skill: its lesson, then two drills on it. */
+export function planSkillPractice(skillId: string, progress: ProgressMap, usage: UsageMap, rng: Rng): SessionPlan {
+  const skill = getSkill(skillId);
+  if (!skill) throw new Error(`Unknown skill: ${skillId}`);
+  const mastery = progress[skillId]?.mastery ?? 0;
+  const used = new Set<string>();
+  const segments: Segment[] = [{ kind: 'lesson', skillId, reason: progress[skillId]?.sessions ? 'weakest' : 'new', estSec: BUDGET.lesson }];
+  for (let i = 0; i < 2; i++) {
+    const item = drillItem(skill, mastery, usage, rng, used);
+    used.add(item.id);
+    segments.push({ kind: 'drill', skillId, item, estSec: BUDGET.drillRound });
+  }
+  const minutes = 10 as const;
+  return { minutes, focusSkillId: skillId, segments, estSec: segments.reduce((t, s) => t + s.estSec, 0) };
+}
+
 /** Recall yesterday's lesson; failing that, the most recently practiced skill. */
 function recallSkill(progress: ProgressMap, yesterdayFocus?: string | null): string | null {
   if (yesterdayFocus && introduced(progress[yesterdayFocus])) return yesterdayFocus;

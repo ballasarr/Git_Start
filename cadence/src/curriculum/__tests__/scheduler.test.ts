@@ -10,6 +10,7 @@ import {
   pickLeastRecent,
   pickScenario,
   planSession,
+  planSkillPractice,
   selectDrillSkills,
   targetDifficulty,
   updateProgress,
@@ -240,6 +241,18 @@ describe('planSession', () => {
     const easyFits = SCENARIOS.filter((s) => getSkill('bluf')!.scenarioTypes!.includes(s.type) && s.difficulty === 1);
     expect(easyFits.length).toBeGreaterThanOrEqual(6); // enough for two sessions without a repeat
     expect(nextIds.some((id) => usage[id])).toBe(false);
+  });
+});
+
+describe('planSkillPractice', () => {
+  it('is a lesson and two different drills on the chosen skill', () => {
+    const plan = planSkillPractice('sbi', {}, {}, createRng(1));
+    expect(plan.segments.map((s) => s.kind)).toEqual(['lesson', 'drill', 'drill']);
+    expect(plan.segments.every((s) => 'skillId' in s && s.skillId === 'sbi')).toBe(true);
+    const ids = plan.segments.flatMap((s) => (s.kind === 'drill' ? [s.item.id] : []));
+    expect(new Set(ids).size).toBe(2);
+    expect(planSkillPractice('paraphrase', {}, {}, createRng(1)).segments[1]).toMatchObject({ item: { type: 'passage' } });
+    expect(() => planSkillPractice('nope', {}, {}, createRng(1))).toThrow();
   });
 });
 
