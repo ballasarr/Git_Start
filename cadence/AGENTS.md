@@ -29,6 +29,7 @@ npm run check               # typecheck + lint + tests + coach-pack freshness; r
 npm run sounds              # regenerate assets/sounds/*.wav (deterministic)
 npm run coach-pack          # regenerate docs/COACH_PACK.md + docs/VOICE_COACH_PROMPT.md
 npm run web                 # build the Claude page: web/dist/index.html (then republish it)
+npm run poster              # build the skills poster: web/dist/skills.html (then republish it)
 npm start                   # Metro for a development build (not Expo Go)
 npm run ios | npm run android   # local native build + run (Xcode / Android SDK needed)
 npx eas-cli@latest build --profile development --platform ios|android   # cloud dev build
@@ -123,7 +124,8 @@ The Claude page reuses the same pure modules. `web/app.ts` is plain DOM code (no
   string ids: add content freely, never rename an id. The DB stores ids and results only.
   `src/curriculum/__tests__/content.test.ts` checks integrity (unique ids, every scenario-drill
   skill has scenarios, lesson length, passage length). After a content change, run
-  `npm run coach-pack` and commit the regenerated docs.
+  `npm run coach-pack` and commit the regenerated docs. A new skill also needs its short step
+  chain in `scripts/build-skills-poster.mjs` (the build refuses to run without it).
 - Content is written to be heard: plain sentences, numbers that read aloud cleanly, scenario
   setups under ~80 words. Examples are finance-specific.
 - Settings: add a key to `Settings`, `DEFAULT_SETTINGS` and `VALIDATORS` in

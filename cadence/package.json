@@ -46,7 +46,8 @@
     "check": "npm run typecheck && npm run lint && npm test && tsx scripts/build-coach-pack.mjs --check",
     "sounds": "node scripts/generate-sounds.mjs",
     "coach-pack": "tsx scripts/build-coach-pack.mjs",
-    "web": "node scripts/build-web.mjs"
+    "web": "node scripts/build-web.mjs",
+    "poster": "tsx scripts/build-skills-poster.mjs"
   },
   "private": true
 }

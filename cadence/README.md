@@ -7,6 +7,8 @@ feedback and spaced review. Written for a CPA and finance and controls leader.
   press Start session. Speak your answers in desktop Chrome or the Claude desktop app; on a
   phone, use the keyboard's microphone or type. Claude gives the feedback; progress is saved
   privately. Build it with `npm run web` (source in `web/`).
+- **Quick reference:** the [skills poster](https://claude.ai/artifact/8Pay2NDXSwr2exkD6mXHiK) puts all
+  26 skills on one page, each with what it is and its steps. Rebuild it with `npm run poster`.
 - **Or in any voice assistant:** [`docs/COACH_PACK.md`](docs/COACH_PACK.md) has the whole
   curriculum (26 skills, 56 scenarios, listening drills, impromptu questions, role-plays).
   Paste [`docs/VOICE_COACH_PROMPT.md`](docs/VOICE_COACH_PROMPT.md) into a voice assistant's
