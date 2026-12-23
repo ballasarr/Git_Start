@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kumquat Cove</title>
-<meta name="claude:search" content="Kumquat Cove is an original family open-world driving game set on a sunny cartoon island. Players pick an animal driver, borrow karts, monster trucks and a fire truck, do delivery and rescue jobs, hunt golden kumquats and play split-screen party games. Bright 3D toy-town look with thumb controls for phones. Non-violent sandbox city game for kids and parents.">
+<meta name="claude:search" content="Kumquat Cove is an original family open-world driving game set in a realistic seaside city. Players pick a driver, borrow karts, a monster truck, a cab and a fire engine, do delivery and rescue jobs, hunt golden kumquats and play split-screen party games. Lifelike people, brick and glass buildings, sun, sunset and night, with thumb controls for phones. Non-violent sandbox city game for kids and parents.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#4fb4e6">
@@ -12,7 +12,7 @@
 </head>
 <body>
 <canvas id="view" aria-label="Kumquat Cove game view"></canvas>
-<div id="loading"><h1>Kumquat Cove</h1><p>Building the island&hellip;</p></div>
+<div id="loading"><h1>Kumquat Cove</h1><p id="loadmsg" role="status">Loading the island&hellip;</p><div class="track"><i id="bar"></i></div><button id="retry" type="button" onclick="location.reload()" hidden>Try again</button></div>
 <main id="title" class="scrolls" hidden>
   <header><h1>Kumquat Cove</h1><p>Drive, deliver, jump and explore a whole island together.</p></header>
   <div class="panel">
@@ -32,7 +32,8 @@
 <script src="vendor/three.min.js"></script>
 <script src="world.js"></script>
 <script src="actors.js"></script>
+<script src="people.js"></script>
 <script src="sound.js"></script>
-<script src="game.js"></script>
+<script src="boot.js"></script>
 </body>
 </html>
