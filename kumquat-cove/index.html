@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kumquat Cove</title>
+<meta name="claude:search" content="Kumquat Cove is an original family open-world driving game set on a sunny cartoon island. Players pick an animal driver, borrow karts, monster trucks and a fire truck, do delivery and rescue jobs, hunt golden kumquats and play split-screen party games. Bright 3D toy-town look with thumb controls for phones. Non-violent sandbox city game for kids and parents.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4fb4e6">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Kumquat Cove game view"></canvas>
+<div id="loading"><h1>Kumquat Cove</h1><p>Building the island&hellip;</p></div>
+<main id="title" class="scrolls" hidden>
+  <header><h1>Kumquat Cove</h1><p>Drive, deliver, jump and explore a whole island together.</p></header>
+  <div class="panel">
+    <div class="modes" id="howmany"><button type="button" data-n="1">One player</button><button type="button" data-n="2">Two, split screen</button></div>
+    <div id="seats"></div>
+    <button id="play" type="button">Play</button>
+    <div class="link"><button id="netbtn" type="button">Link phones</button><p id="netmsg" role="status">Each on your own phone? Tap this on every phone to share one town.</p></div>
+    <claude-share></claude-share>
+  </div>
+</main>
+<div id="panes"></div>
+<button id="menu" type="button" aria-label="Menu" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<div id="sheet" role="dialog" aria-label="Menu" hidden>
+  <div class="paper"><nav id="tabs" role="tablist"><button type="button" role="tab" data-t="map">Map</button><button type="button" role="tab" data-t="jobs">Jobs</button><button type="button" role="tab" data-t="party">Party</button><button type="button" role="tab" data-t="hats">Hats</button><button type="button" role="tab" data-t="options">Options</button></nav><div id="tabbody" class="scrolls"></div><button id="resume" type="button">Back to driving</button></div>
+</div>
+<div id="results" role="dialog" aria-label="Results" hidden><div class="paper"><h2 id="resTitle"></h2><ol id="resList"></ol><div class="modes"><button id="resAgain" type="button">Play again</button><button id="resClose" type="button">Done</button></div></div></div>
+<script src="vendor/three.min.js"></script>
+<script src="world.js"></script>
+<script src="actors.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
