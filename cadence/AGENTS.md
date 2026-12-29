@@ -30,6 +30,7 @@ npm run sounds              # regenerate assets/sounds/*.wav (deterministic)
 npm run coach-pack          # regenerate docs/COACH_PACK.md + docs/VOICE_COACH_PROMPT.md
 npm run web                 # build the Claude page: web/dist/index.html (then republish it)
 npm run poster              # build the skills poster: web/dist/skills.html (then republish it)
+npm run poster -- --pdf     # also docs/skills-poster-a4.pdf, one A4 page (needs Playwright)
 npm start                   # Metro for a development build (not Expo Go)
 npm run ios | npm run android   # local native build + run (Xcode / Android SDK needed)
 npx eas-cli@latest build --profile development --platform ios|android   # cloud dev build

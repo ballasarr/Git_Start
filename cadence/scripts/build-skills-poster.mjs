@@ -1,9 +1,11 @@
 // Writes web/dist/skills.html: every skill on one quick-reference poster, grouped by
 // category, each with its one-line goal and its steps as a short chain. Run with
 // `npm run poster` (tsx loads the TypeScript curriculum), then republish the file.
+// `npm run poster -- --pdf` also writes the print-ready A4 PDF (see the end of this file).
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { CATEGORY_LABELS, SKILLS } from '../src/curriculum/skills.ts';
 
@@ -106,7 +108,29 @@ ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 0;font
 ol li{display:inline-flex;align-items:baseline}
 ol li+li::before{content:"→";color:var(--red);font-weight:600;margin:0 7px}
 footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
-@media print{body{background:#fff;color:#000}.card{box-shadow:none}}
+/* Print: the whole poster on one A4 page, three columns. */
+@page{size:A4 portrait;margin:8mm}
+@media print{
+  :root{--bg:#fff;--ink:#111;--muted:#454d54;--red:#d10f08;--slate:#245a74;--card:#fff;--rule:#e3e8ec;--line:#c4ccd2}
+  html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:7.5pt;line-height:1.24}
+  main{max-width:none;padding:0}
+  header{align-items:center;gap:.8mm 4mm;padding:0 0 2mm;margin-bottom:3mm}
+  .tab{font-size:9pt;padding:2mm 2.4mm 1.6mm;align-self:center}
+  h1{font-size:18pt;flex-basis:auto;margin:0}
+  header p{flex-basis:100%;max-width:none}
+  a{text-decoration:none}
+  .wall{columns:3;column-gap:4mm}
+  .card{box-shadow:none;border-radius:2px;margin:0 0 2.8mm}
+  h2{font-size:10.3pt;padding:1.3mm 2.4mm 1mm;border-bottom-width:1.5px}
+  h2 span{font-size:7.5pt}
+  .card>ul>li{padding:1.3mm 2.4mm 1.5mm}
+  h3{font-size:8.5pt;line-height:1.18}
+  .card p{margin:.3mm 0 .9mm}
+  ol{font-size:7.2pt;gap:.4mm 0}
+  ol li+li::before{margin:0 1.4mm}
+  footer{font-size:6.8pt;padding-top:1.5mm}
+}
 </style>
 </head>
 <body>
@@ -124,7 +148,28 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
 </html>
 `;
 
-const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'web', 'dist', 'skills.html');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = join(root, 'web', 'dist', 'skills.html');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);
 console.log(`wrote web/dist/skills.html (${SKILLS.length} skills, ${Math.round(html.length / 1024)} KB)`);
+
+// `--pdf` also prints the poster to docs/skills-poster-a4.pdf, one A4 page. Needs Playwright
+// with Chromium, and the network for the Google Fonts (without it, fallback fonts are used).
+if (process.argv.includes('--pdf')) {
+  let chromium;
+  try {
+    ({ chromium } = createRequire(import.meta.url)('playwright'));
+  } catch {
+    console.error('The PDF needs Playwright: npm install --no-save playwright && npx playwright install chromium');
+    process.exit(1);
+  }
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.goto(pathToFileURL(out).href, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  const pdf = join(root, 'docs', 'skills-poster-a4.pdf');
+  await page.pdf({ path: pdf, preferCSSPageSize: true, printBackground: true });
+  await browser.close();
+  console.log('wrote docs/skills-poster-a4.pdf');
+}
